@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Interactive Calculator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .calculator {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 320px;
+        }
+
+        #display {
+            width: 100%;
+            height: 50px;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: right;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        button {
+            width: 70px;
+            height: 50px;
+            font-size: 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #ddd;
+        }
+
+        .operator {
+            background: #007bff;
+            color: white;
+        }
+
+        .operator:hover {
+            background: #0056b3;
+        }
+
+        #equals {
+            background: #28a745;
+            color: white;
+        }
+
+        #equals:hover {
+            background: #1e7e34;
+        }
+
+        #clear {
+            background: #dc3545;
+            color: white;
+        }
+
+        #clear:hover {
+            background: #a71d2a;
+        }
+
+        #result {
+            margin-top: 15px;
+            font-size: 18px;
+            color: #007bff;
+            min-height: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <input type="text" id="display" placeholder="0" disabled>
+        
+        <div class="button-row">
+            <button onclick="appendNumber('7')">7</button>
+            <button onclick="appendNumber('8')">8</button>
+            <button onclick="appendNumber('9')">9</button>
+            <button class="operator" onclick="setOperator('+')">+</button>
+        </div>
+        <div class="button-row">
+            <button onclick="appendNumber('4')">4</button>
+            <button onclick="appendNumber('5')">5</button>
+            <button onclick="appendNumber('6')">6</button>
+            <button class="operator" onclick="setOperator('-')">-</button>
+        </div>
+        <div class="button-row">
+            <button onclick="appendNumber('1')">1</button>
+            <button onclick="appendNumber('2')">2</button>
+            <button onclick="appendNumber('3')">3</button>
+            <button class="operator" onclick="setOperator('*')">*</button>
+        </div>
+        <div class="button-row">
+            <button onclick="appendNumber('0')">0</button>
+            <button onclick="appendDot()">.</button>
+            <button id="clear" onclick="clearDisplay()">C</button>
+            <button class="operator" onclick="setOperator('/')">/</button>
+        </div>
+        <div class="button-row">
+            <button id="equals" style="width: 100%" onclick="calculate()">=</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        let current = '';
+        let operator = '';
+        let a = null;
+
+        function appendNumber(num) {
+            current += num;
+            updateDisplay();
+        }
+
+        function appendDot() {
+            if(!current.includes('.')) {
+                current += '.';
+                updateDisplay();
+            }
+        }
+
+        function setOperator(op) {
+            if(current === '') return;  // do nothing if no number entered
+            a = parseFloat(current);     // store the first number
+            operator = op;               // store the operator
+            current = '';                // reset current for next number
+            updateDisplay();
+        }
+
+        function calculate() {
+            if(current === '' || operator === '' || a === null) return;
+            let b = parseFloat(current);
+
+            // Send numbers and operator to backend
+            fetch("/calculate", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: "a=" + encodeURIComponent(a) + "&b=" + encodeURIComponent(b) + "&op=" + encodeURIComponent(operator)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.result !== undefined) {
+                    current = data.result.toString();  // update current with result
+                    a = null;
+                    operator = '';
+                    updateDisplay();
+                    document.getElementById("result").innerText = "Result: " + data.result;
+                } else {
+                    document.getElementById("result").innerText = "Error: " + data.error;
+                }
+            })
+            .catch(error => {
+                document.getElementById("result").innerText = "Error: " + error;
+            });
+        }
+
+        function clearDisplay() {
+            current = '';
+            operator = '';
+            a = null;
+            updateDisplay();
+            document.getElementById("result").innerText = '';
+        }
+
+        function updateDisplay() {
+            document.getElementById("display").value = current || (a !== null ? a : '0');
+        }
+    </script>
+</body>
+</html>
